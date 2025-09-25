@@ -106,13 +106,13 @@ class OpenRouterClient:
         return self._make_llm_call(prompt, 'analysis',
                                    system_msg="You are a senior claims adjuster with expertise in policy interpretation. Provide thorough, accurate validation.")
 
-    def detect_fraud_indicators(self, claim_data: Dict, historical_data: Optional[Dict] = None) -> str:
-        """Advanced fraud detection analysis"""
-        prompt = f"""
-        Analyze this claim for fraud indicators using advanced pattern recognition:
-
-        CURRENT CLAIM:
-        {json.dumps(claim_data, indent=2)}
-
-        HISTORICAL DATA:
-        {json.dumps(historical_data or {},
+    # def detect_fraud_indicators(self, claim_data: Dict, historical_data: Optional[Dict] = None) -> str:
+    #     """Advanced fraud detection analysis"""
+    #     prompt = f"""
+    #     Analyze this claim for fraud indicators using advanced pattern recognition:
+    #
+    #     CURRENT CLAIM:
+    #     {json.dumps(claim_data, indent=2)}
+    #
+    #     HISTORICAL DATA:
+    #     {json.dumps(historical_data or {},
