@@ -11,7 +11,6 @@ from datetime import datetime
 import PyPDF2
 import docx
 import re
-import requests
 
 
 class DocumentIngestor:
@@ -254,9 +253,7 @@ class DocumentIngestor:
                     # Try to read as text for unknown types (including emails saved as .txt)
                     try:
                         content = file_path.read_text(encoding='utf-8')
-                        print(f"Reading {suffix} as text file")
                     except:
-                        print(f"Unsupported file type: {suffix}")
                         continue
                 
                 # Detect document type
@@ -304,7 +301,6 @@ class DocumentIngestor:
         file_path = Path(file_path)
         
         if not file_path.exists():
-            print(f"File not found: {file_path}")
             return None
             
         print(f"Processing: {file_path.name}")
@@ -331,9 +327,7 @@ class DocumentIngestor:
                 # Try to read as text for unknown types
                 try:
                     content = file_path.read_text(encoding='utf-8')
-                    print(f"Reading {suffix} as text file")
                 except:
-                    print(f"Unsupported file type: {suffix}")
                     return None
             
             # Detect document type
@@ -360,8 +354,7 @@ class DocumentIngestor:
             
             return document
             
-        except Exception as e:
-            print(f"Error processing {file_path.name}: {str(e)}")
+        except Exception:
             return None
 
 

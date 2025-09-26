@@ -189,6 +189,86 @@ class ClaimHarmonizer:
             'policy_numbers': [fields.get('policy_number', '')]
         }
     
+    def extract_from_json(self, document):
+        """Extract fields from JSON document with nested structure support"""
+        content = document.get('content', {})
+        
+        if not isinstance(content, dict):
+            return {}
+        
+        # Flatten nested JSON structure to extract claim data
+        def flatten_dict(d, prefix=''):
+            items = []
+            for k, v in d.items():
+                new_key = f"{prefix}.{k}" if prefix else k
+                if isinstance(v, dict):
+                    items.extend(flatten_dict(v, new_key).items())
+                else:
+                    items.append((new_key, v))
+            return dict(items)
+        
+        flat_data = flatten_dict(content)
+        
+        # Extract key insurance fields from flattened data
+        extracted = {}
+        
+        # Look for claim IDs in various paths
+        claim_id_keys = [k for k in flat_data.keys() if 'claim_id' in k.lower() or 'claim_number' in k.lower()]
+        if claim_id_keys:
+            extracted['claim_ids'] = [str(flat_data[claim_id_keys[0]])]
+        
+        # Look for policy numbers
+        policy_keys = [k for k in flat_data.keys() if 'policy' in k.lower() and 'number' in k.lower()]
+        if policy_keys:
+            extracted['policy_numbers'] = [str(flat_data[policy_keys[0]])]
+        
+        # Look for insured name
+        insured_keys = [k for k in flat_data.keys() if 'insured' in k.lower() and 'name' in k.lower()]
+        if insured_keys:
+            extracted['insured_name'] = self.normalize_name(str(flat_data[insured_keys[0]]))
+        
+        # Look for date of loss
+        loss_date_keys = [k for k in flat_data.keys() if 'date' in k.lower() and 'loss' in k.lower()]
+        if loss_date_keys:
+            extracted['date_of_loss'] = self.normalize_date(str(flat_data[loss_date_keys[0]]))
+        
+        # Look for notification date
+        notif_date_keys = [k for k in flat_data.keys() if 'notification' in k.lower() and 'date' in k.lower()]
+        if notif_date_keys:
+            extracted['notification_date'] = self.normalize_date(str(flat_data[notif_date_keys[0]]))
+        
+        # Look for claim amounts
+        amount_keys = [k for k in flat_data.keys() if ('claim' in k.lower() or 'gross' in k.lower()) and 'amount' in k.lower()]
+        if amount_keys:
+            extracted['gross_claim_amount'] = self.normalize_amount(flat_data[amount_keys[0]])
+        
+        # Look for currency
+        currency_keys = [k for k in flat_data.keys() if 'currency' in k.lower()]
+        if currency_keys:
+            extracted['currency'] = self.normalize_currency(str(flat_data[currency_keys[0]]))
+        
+        # Look for cedant
+        cedant_keys = [k for k in flat_data.keys() if 'cedant' in k.lower()]
+        if cedant_keys:
+            extracted['cedant'] = self.normalize_name(str(flat_data[cedant_keys[0]]))
+        
+        # Look for coverage class
+        coverage_keys = [k for k in flat_data.keys() if 'coverage' in k.lower() and 'class' in k.lower()]
+        if coverage_keys:
+            extracted['coverage_class'] = str(flat_data[coverage_keys[0]])
+        
+        # Look for country
+        country_keys = [k for k in flat_data.keys() if 'country' in k.lower()]
+        if country_keys:
+            extracted['country'] = str(flat_data[country_keys[0]])
+        
+        # Look for policy limit for percentage calculations
+        limit_keys = [k for k in flat_data.keys() if 'policy' in k.lower() and 'limit' in k.lower()]
+        if limit_keys:
+            extracted['policy_limit'] = self.normalize_amount(flat_data[limit_keys[0]])
+        
+        return extracted
+
     def extract_from_sics_treaty(self, document):
         """Extract fields from SICS treaty slip"""
         fields = document.get('extracted_fields', {})
@@ -280,8 +360,6 @@ class ClaimHarmonizer:
         if len(unique_claim_ids) <= 1:
             return [document]  # Single claim or no identifiable claims
         
-        print(f"Found {len(unique_claim_ids)} potential claims in {document.get('filename', 'unknown')}: {unique_claim_ids}")
-        
         # For now, create separate records for each claim ID found
         # In a more sophisticated system, we'd split the document content
         for i, claim_id in enumerate(unique_claim_ids):
@@ -302,8 +380,6 @@ class ClaimHarmonizer:
             expanded_docs = self.extract_multiple_claims_from_document(document)
             expanded_documents.extend(expanded_docs)
         
-        print(f"Expanded {len(documents)} documents to {len(expanded_documents)} potential claims")
-        
         # Group documents that might belong to the same claim
         claim_groups = self.group_related_documents(expanded_documents)
         
@@ -314,7 +390,11 @@ class ClaimHarmonizer:
             for document in group:
                 doc_type = document.get('doc_type', 'unknown')
                 
-                if doc_type == 'notification':
+                # Check if this is a JSON document first
+                if isinstance(document.get('content'), dict):
+                    data = self.extract_from_json(document)
+                    unified_record['status'] = 'JSON Notification Received'
+                elif doc_type == 'notification':
                     data = self.extract_from_notification(document)
                     unified_record['status'] = 'First Notice Received'
                 elif doc_type == 'bordereau':

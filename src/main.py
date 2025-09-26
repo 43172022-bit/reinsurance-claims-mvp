@@ -35,9 +35,6 @@ def main():
         deduplicator = ClaimDeduplicator()
         canonical_records = deduplicator.group_and_canonicalize(unified_records)
         
-        deduplicator = ClaimDeduplicator()
-        canonical_records = deduplicator.group_and_canonicalize(unified_records)
-        
         validator = ClaimValidator()
         validation_results = validator.run_all_checks(canonical_records)
         

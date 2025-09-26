@@ -10,11 +10,36 @@ import sys
 import os
 from datetime import datetime
 
-#satrt Add src to path for imports
 sys.path.append(os.path.join(os.path.dirname(__file__)))
 
 from ingest import DocumentIngestor
-from pipeline import AutomaticPipelineProcessor
+from harmonize import ClaimHarmonizer  
+from dedupe import ClaimDeduplicator
+from validate import ClaimValidator
+from output import OutputGenerator
+
+
+class AutomaticPipelineProcessor:
+    """Simplified pipeline processor for dashboard"""
+    def __init__(self):
+        self.ingestor = DocumentIngestor()
+        self.harmonizer = ClaimHarmonizer() 
+        self.deduplicator = ClaimDeduplicator()
+        self.validator = ClaimValidator()
+        self.output_generator = OutputGenerator()
+        
+    def process_documents(self, temp_dir):
+        """Process documents through the pipeline"""
+        documents = self.ingestor.load_sources(temp_dir)
+        if not documents:
+            return []
+            
+        unified_records = self.harmonizer.to_unified_records(documents)
+        canonical_records = self.deduplicator.group_and_canonicalize(unified_records)
+        validation_results = self.validator.run_all_checks(canonical_records)
+        
+        return validation_results
+
 
 
 def main():
