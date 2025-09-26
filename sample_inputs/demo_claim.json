@@ -1,0 +1,31 @@
+{
+  "notification_type": "claim",
+  "claim_details": {
+    "claim_id": "CLM-DEMO-2024-001",
+    "policy_number": "POL-12345-FIRE",
+    "cedant": "Kenya Fire Insurance Ltd",
+    "loss_type": "Fire",
+    "date_of_loss": "2024-01-15",
+    "location": "Nairobi Industrial Area",
+    "estimated_loss": 75000,
+    "currency": "USD",
+    "description": "Factory fire caused by electrical fault in machinery room. Building and equipment damaged.",
+    "contact": {
+      "name": "John Kamau",
+      "email": "claims@kenyafire.co.ke",
+      "phone": "+254-700-123456"
+    }
+  },
+  "policy_details": {
+    "effective_date": "2023-06-01",
+    "expiry_date": "2024-05-31",
+    "sum_insured": 500000,
+    "deductible": 5000,
+    "coverage_type": "Fire and Allied Perils"
+  },
+  "documents_attached": [
+    "Fire Brigade Report",
+    "Photos of damage",
+    "Repair estimates"
+  ]
+}
